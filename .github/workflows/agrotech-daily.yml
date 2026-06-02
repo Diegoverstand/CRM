@@ -1,0 +1,56 @@
+name: Agrotech Daily Intelligence
+
+# Reporte diario de inteligencia Agrotech.
+on:
+  schedule:
+    - cron: "0 11 * * *"   # 11:00 UTC ~ 07:00 (mañana) en zonas -4
+  workflow_dispatch: {}      # permite ejecutarlo a mano
+
+permissions:
+  contents: write            # para commitear el reporte del día
+
+jobs:
+  run-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Ejecutar agente Agrotech
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ secrets.CLAUDE_MODEL }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          NEWSAPI_KEY: ${{ secrets.NEWSAPI_KEY }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          # Para Drive, escribe el JSON de credenciales desde un secret:
+          GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+        run: |
+          if [ -n "$GOOGLE_CREDENTIALS_JSON" ]; then
+            echo "$GOOGLE_CREDENTIALS_JSON" > "$RUNNER_TEMP/gcreds.json"
+            export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/gcreds.json"
+          fi
+          python -m agrotech_agent.run_daily
+
+      - name: Commitear reporte del día
+        run: |
+          git config user.name "agrotech-bot"
+          git config user.email "actions@github.com"
+          # Versionar solo los reportes markdown (no el resto de datos).
+          mkdir -p agrotech_reports
+          cp -f agrotech_data/reports/*.md agrotech_reports/ 2>/dev/null || true
+          git add agrotech_reports || true
+          git diff --staged --quiet || git commit -m "chore(agrotech): reporte diario $(date -u +%F)"
+          git push || true

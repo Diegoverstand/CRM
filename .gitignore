@@ -1,0 +1,13 @@
+# Datos generados por el Agente Agrotech
+agrotech_data/
+
+# Entorno y secretos
+.env
+*.env
+!agrotech_agent/.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

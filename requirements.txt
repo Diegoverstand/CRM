@@ -5,3 +5,12 @@ openpyxl
 matplotlib
 numpy
 numpy-financial
+
+# --- Agente de Inteligencia Agrotech ---
+feedparser
+requests
+anthropic
+# Opcionales (se activan según las fuentes/keys que uses):
+youtube-transcript-api
+google-api-python-client
+google-auth
