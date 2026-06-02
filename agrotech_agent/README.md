@@ -20,6 +20,7 @@ agrotech_agent/
 ├── report.py            # arma el markdown diario
 ├── storage.py           # dedup + crudos + reportes (repo inteligente local)
 ├── drive_sync.py        # sube el reporte a Google Drive (para NotebookLM)
+├── notion_sync.py       # publica el reporte en una base de datos Notion
 └── run_daily.py         # orquestador: recolecta→dedup→resume→reporta→sube
 ```
 
@@ -45,6 +46,21 @@ python -m agrotech_agent.run_daily --sources news,reddit --no-drive
 El agente **degrada de forma elegante**: sin `ANTHROPIC_API_KEY` usa un resumen
 extractivo; sin `YOUTUBE_API_KEY` omite YouTube; sin credenciales de Drive deja
 el reporte local para subirlo a mano. Nada rompe el pipeline.
+
+## Nota sobre Reddit
+
+Reddit bloquea su endpoint JSON anónimo desde IPs de datacenter/cloud (HTTP 403),
+por lo que **en GitHub Actions / servidores debes configurar OAuth**: crea una app
+en https://www.reddit.com/prefs/apps (tipo *script*) y define `REDDIT_CLIENT_ID` y
+`REDDIT_CLIENT_SECRET`. Sin ellas, el agente intenta el JSON público (funciona en
+muchas IPs locales) y, si falla, omite Reddit sin romper el resto.
+
+## Salida a Notion (opcional)
+
+Crea una integración interna en https://www.notion.com/my-integrations, copia su
+token a `NOTION_TOKEN`, crea una base de datos (con una propiedad de título),
+compártela con la integración y pon su ID en `NOTION_DATABASE_ID`. Cada corrida
+crea una página por reporte. Desactívalo con `--no-notion`.
 
 ## Conectar a NotebookLM
 

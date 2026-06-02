@@ -11,12 +11,16 @@ import argparse
 import logging
 from datetime import date
 
-from . import collectors, storage, drive_sync
+from . import collectors, storage, drive_sync, notion_sync
 from .report import build_markdown
 from .summarizer import summarize
 
 
-def run(sources: list[str] | None = None, push_to_drive: bool = True) -> dict:
+def run(
+    sources: list[str] | None = None,
+    push_to_drive: bool = True,
+    push_to_notion: bool = True,
+) -> dict:
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -49,12 +53,25 @@ def run(sources: list[str] | None = None, push_to_drive: bool = True) -> dict:
     if push_to_drive:
         file_id = drive_sync.upload_report(report_path)
 
-    log.info("== Listo. Reporte: %s | Drive fileId: %s ==", report_path, file_id)
+    # 7. Publicar en Notion (base de datos consultable)
+    notion_page_id = None
+    if push_to_notion:
+        notion_page_id = notion_sync.push_report(
+            brief, fresh, title=f"Agrotech · {today.isoformat()}"
+        )
+
+    log.info(
+        "== Listo. Reporte: %s | Drive: %s | Notion: %s ==",
+        report_path,
+        file_id,
+        notion_page_id,
+    )
     return {
         "report_path": str(report_path),
         "items_new": len(fresh),
         "items_total": len(all_items),
         "drive_file_id": file_id,
+        "notion_page_id": notion_page_id,
         "brief": brief,
     }
 
@@ -67,10 +84,15 @@ def main() -> None:
         default=None,
     )
     parser.add_argument("--no-drive", action="store_true", help="No subir a Google Drive.")
+    parser.add_argument("--no-notion", action="store_true", help="No publicar en Notion.")
     args = parser.parse_args()
 
     sources = [s.strip() for s in args.sources.split(",")] if args.sources else None
-    run(sources=sources, push_to_drive=not args.no_drive)
+    run(
+        sources=sources,
+        push_to_drive=not args.no_drive,
+        push_to_notion=not args.no_notion,
+    )
 
 
 if __name__ == "__main__":
