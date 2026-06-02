@@ -234,7 +234,8 @@ with st.sidebar:
         "4. Finanzas (EEFF)",
         "5. Estrategia & Evaluación",
         "6. Balanced Scorecard",
-        "7. Proyecciones"
+        "7. Proyecciones",
+        "8. Inteligencia Agrotech"
     ])
     st.divider()
 
@@ -706,3 +707,54 @@ elif menu == "7. Proyecciones":
             ))
             fig_w.update_layout(template="plotly_dark")
             st.plotly_chart(fig_w, use_container_width=True)
+
+# =============================================================================
+# MÓDULO 8: INTELIGENCIA AGROTECH
+# =============================================================================
+elif menu == "8. Inteligencia Agrotech":
+    st.header("🌾 Inteligencia Agrotech")
+    st.caption(
+        "Reporte diario de agrotecnología, agricultura inteligente y soberanía "
+        "alimentaria · fuentes: noticias/RSS, YouTube, podcasts y Reddit."
+    )
+
+    try:
+        from agrotech_agent import storage as agro_storage
+
+        reports = agro_storage.list_reports()
+
+        if not reports:
+            st.info(
+                "Aún no hay reportes generados. Ejecuta el agente para crear el primero:\n\n"
+                "```bash\npython -m agrotech_agent.run_daily\n```\n\n"
+                "Configura las API keys en un archivo `.env` (ver `agrotech_agent/.env.example`)."
+            )
+        else:
+            nombres = [p.stem.replace("agrotech-report-", "") for p in reports]
+            col_sel, col_info = st.columns([1, 2])
+            with col_sel:
+                elegido = st.selectbox("📅 Reporte (fecha)", nombres)
+            with col_info:
+                st.metric("Reportes disponibles", len(reports))
+
+            seleccionado = next(
+                (p for p, n in zip(reports, nombres) if n == elegido), reports[0]
+            )
+            contenido = seleccionado.read_text(encoding="utf-8")
+
+            st.download_button(
+                "⬇️ Descargar reporte (.md)",
+                contenido,
+                file_name=seleccionado.name,
+                mime="text/markdown",
+            )
+            st.divider()
+            with st.container(border=True):
+                st.markdown(contenido)
+
+    except Exception as exc:
+        st.error(f"No se pudo cargar el módulo de inteligencia Agrotech: {exc}")
+        st.info(
+            "Asegúrate de haber instalado las dependencias (`pip install -r requirements.txt`) "
+            "y de que el paquete `agrotech_agent/` esté presente."
+        )
